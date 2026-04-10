@@ -9,7 +9,11 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Produces;
 
 /**
- * Not used yet...
+ * This component enables retrieval of contextually relevant documents from the embedding 
+ * store to augment the language model's responses. It configures a RetrievalAugmentor that
+ * uses an EmbeddingStoreContentRetriever to fetch relevant documents based on the 
+ * embeddings of the input query. The maxResults parameter limits the number of retrieved 
+ * documents to 3 for efficiency.
  */
 public class DocumentRetrievalAugmentor {
 
