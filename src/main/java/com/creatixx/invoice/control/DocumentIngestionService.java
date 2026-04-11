@@ -88,6 +88,7 @@ public class DocumentIngestionService {
             paths.filter(Files::isRegularFile)
                  .forEach(file -> {
                      try {
+                         Log.infof("Ingestion started for %s", file.getFileName());
                          var response = doclingService.convertFile(file, OutputFormat.MARKDOWN);
                          if (response instanceof InBodyConvertDocumentResponse inBody) {
                             String markdown = inBody.getDocument().getMarkdownContent();

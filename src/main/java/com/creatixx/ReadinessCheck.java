@@ -6,7 +6,6 @@ import org.eclipse.microprofile.health.Readiness;
 
 import com.creatixx.invoice.control.DocumentAssistant;
 
-import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
@@ -39,17 +38,18 @@ public class ReadinessCheck implements HealthCheck {
     public HealthCheckResponse call() {
        try {
             // Test the AI service with a simple question
-            Log.info("Testing the AI service with a simple question");
             String response = documentAssistant.answerQuestion("Hello, are you working?");
             return HealthCheckResponse.named("document-assistant")
                     .status(response != null && !response.trim().isEmpty())
-                    .withData("last-check", System.currentTimeMillis())
+                    .withData("status", "healthy")
+                    .withData("service", "LedgerLens")
+                    .withData("timestamp", System.currentTimeMillis())
                     .build();
 
         } catch (Exception e) {
-            Log.error("The AI service failed to respond", e);
             return HealthCheckResponse.named("document-assistant")
                     .down()
+                    .withData("reason", "The AI service failed to respond")
                     .withData("error", e.getMessage())
                     .build();
         }

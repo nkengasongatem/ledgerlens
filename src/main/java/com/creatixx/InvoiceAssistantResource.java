@@ -10,7 +10,6 @@ import com.creatixx.invoice.control.DocumentAssistant;
 
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
-import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
@@ -34,28 +33,6 @@ public class InvoiceAssistantResource {
 
     @Inject 
     DocumentAssistant assistant;
-
-    /**
-     * Provides a simple health check endpoint for the Document Assistant service.
-     * 
-     * <p>This endpoint returns basic service status information including the service name
-     * and current timestamp. For more comprehensive health checks, see the MicroProfile
-     * Health checks implementation.</p>
-     * 
-     * @return a Response with status 200 OK containing service status information
-     * 
-     * @see ReadinessCheck
-     */
-    @GET
-    @Path("/health")
-    public Response health() {
-        return Response.ok(Map.of(
-            "status", "healthy",
-            "service", "LedgerLens",
-            "timestamp", System.currentTimeMillis()
-        )).build();
-    }
-
 
     /**
      * Processes a question about the ingested documents using AI.

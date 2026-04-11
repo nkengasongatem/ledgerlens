@@ -10,7 +10,7 @@ This project supports two AI providers: **Ollama** (local, free) and **OpenAI** 
 
 ---
 
-### Option 1: Ollama (Local)
+### Option 1: Ollama (Local with Docker)
 
 Prepare the Ollama container before running the app — the models take a while to download the first time.
 
@@ -52,9 +52,57 @@ quarkus.langchain4j.pgvector.dimension=384
 #quarkus.langchain4j.openai.api-key=${OPENAI_API_KEY}
 ```
 
+> ⚠️ If you are on Apple Silicon (M1/M2/M3), this option is not recommended. The llama runner
+> will crash inside Docker due to emulation limitations. Use Option 2 instead.
+
 ---
 
-### Option 2: OpenAI (Cloud)
+### Option 2: Ollama (Native on macOS — Recommended for Apple Silicon)
+
+Running Ollama natively on macOS leverages Metal GPU acceleration on Apple Silicon, making it significantly faster and more stable than the Docker option.
+
+**1. Install Ollama natively:**
+```bash
+brew install ollama
+```
+Or download directly from https://ollama.com/download/mac
+
+**2. Start Ollama:**
+```bash
+ollama serve
+```
+
+**3. Pull the required models:**
+```bash
+# Chat model
+ollama pull granite3.3
+
+# Embedding model
+ollama pull granite-embedding:latest
+```
+
+**4. Verify both models are available:**
+```bash
+ollama list
+```
+
+**5. In `application.properties`, ensure the following are set (already the default):**
+```properties
+quarkus.langchain4j.ollama.devservices.enabled=false
+quarkus.langchain4j.ollama.base-url=http://localhost:11434
+quarkus.langchain4j.ollama.chat-model.model-id=granite3.3
+quarkus.langchain4j.ollama.embedding-model.model-id=granite-embedding:latest
+quarkus.langchain4j.pgvector.dimension=384
+
+# Comment out the OpenAI lines
+#quarkus.langchain4j.openai.chat-model.model-name=gpt-4o-mini
+#quarkus.langchain4j.openai.embedding-model.model-name=text-embedding-3-small
+#quarkus.langchain4j.openai.api-key=${OPENAI_API_KEY}
+```
+
+---
+
+### Option 3: OpenAI (Cloud)
 
 **1. Add your OpenAI API key as an environment variable:**
 ```bash
