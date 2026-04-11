@@ -1,5 +1,6 @@
 package com.creatixx.invoice.control;
 
+import dev.langchain4j.data.segment.TextSegment;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 import dev.langchain4j.rag.DefaultRetrievalAugmentor;
 import dev.langchain4j.rag.RetrievalAugmentor;
@@ -19,7 +20,7 @@ public class DocumentRetrievalAugmentor {
 
     @Produces
     @ApplicationScoped
-    public RetrievalAugmentor create(EmbeddingStore store, EmbeddingModel model) {
+    public RetrievalAugmentor create(EmbeddingStore<TextSegment> store, EmbeddingModel model) {
         var contentRetriever = EmbeddingStoreContentRetriever.builder()
                 .embeddingModel(model)
                 .embeddingStore(store)

@@ -4,6 +4,112 @@ This project uses Quarkus, the Supersonic Subatomic Java Framework.
 
 If you want to learn more about Quarkus, please visit its website: <https://quarkus.io/>.
 
+## AI Model Setup
+
+This project supports two AI providers: **Ollama** (local, free) and **OpenAI** (cloud, requires API key).
+
+---
+
+### Option 1: Ollama (Local)
+
+Prepare the Ollama container before running the app — the models take a while to download the first time.
+
+**1. Create and start the Ollama container:**
+```bash
+docker run -d \
+  --name ollama \
+  --restart always \
+  -p 11434:11434 \
+  -v ollama:/root/.ollama \
+  ollama/ollama
+```
+
+**2. Pull the required models:**
+```bash
+# Chat model
+docker exec -it ollama ollama pull granite3.3
+
+# Embedding model
+docker exec -it ollama ollama pull granite-embedding:latest
+```
+
+**3. Verify both models are available:**
+```bash
+docker exec -it ollama ollama list
+```
+
+**4. In `application.properties`, ensure the following are set (already the default):**
+```properties
+quarkus.langchain4j.ollama.devservices.enabled=false
+quarkus.langchain4j.ollama.base-url=http://localhost:11434
+quarkus.langchain4j.ollama.chat-model.model-id=granite3.3
+quarkus.langchain4j.ollama.embedding-model.model-id=granite-embedding:latest
+quarkus.langchain4j.pgvector.dimension=384
+
+# Comment out the OpenAI lines
+#quarkus.langchain4j.openai.chat-model.model-name=gpt-4o-mini
+#quarkus.langchain4j.openai.embedding-model.model-name=text-embedding-3-small
+#quarkus.langchain4j.openai.api-key=${OPENAI_API_KEY}
+```
+
+---
+
+### Option 2: OpenAI (Cloud)
+
+**1. Add your OpenAI API key as an environment variable:**
+```bash
+export OPENAI_API_KEY=sk-...
+```
+
+**2. In `application.properties`, swap the active config:**
+```properties
+# Comment out the Ollama lines
+#quarkus.langchain4j.ollama.devservices.enabled=false
+#quarkus.langchain4j.ollama.base-url=http://localhost:11434
+#quarkus.langchain4j.ollama.chat-model.model-id=granite3.3
+#quarkus.langchain4j.ollama.embedding-model.model-id=granite-embedding:latest
+
+# Uncomment the OpenAI lines
+quarkus.langchain4j.openai.chat-model.model-name=gpt-4o-mini
+quarkus.langchain4j.openai.embedding-model.model-name=text-embedding-3-small
+quarkus.langchain4j.openai.api-key=${OPENAI_API_KEY}
+
+# Update dimension to match OpenAI's text-embedding-3-small output
+quarkus.langchain4j.pgvector.dimension=1536
+```
+
+> ⚠️ Note: when switching providers, the pgvector dimension must match the embedding model.
+> Ollama `granite-embedding` uses **384**, OpenAI `text-embedding-3-small` uses **1536**.
+> If you switch after already ingesting documents, you'll need to clear and re-ingest your vector store.
+
+---
+
+### Docling (Document Parsing)
+
+Docling is used to parse PDF invoices into clean text before ingestion into the vector store. It must be running before you start the app.
+
+**1. Create and start the Docling container:**
+```bash
+docker run -d \
+  --name docling \
+  --restart always \
+  -p 5001:5001 \
+  ghcr.io/docling-project/docling-serve:v1.14.3
+```
+
+**2. Wait for it to be ready** — Docling loads OCR models on startup which takes a minute. Verify it is healthy:
+```bash
+curl http://localhost:5001/health
+```
+
+**3. In `application.properties`, ensure the following are set (already the default):**
+```properties
+quarkus.docling.devservices.enabled=false
+quarkus.docling.base-url=http://localhost:5001
+```
+
+> ℹ️ Without Docling running, the app will fail at startup as it attempts to parse and ingest documents into the vector store on launch.
+
 ## Running the application in dev mode
 
 You can run your application in dev mode that enables live coding using:

@@ -8,7 +8,6 @@ import org.eclipse.microprofile.metrics.annotation.Timed;
 
 import com.creatixx.invoice.control.DocumentAssistant;
 
-import io.quarkus.logging.Log;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;

@@ -1,21 +1,28 @@
 package com.creatixx.invoice.control;
 
-import static dev.langchain4j.data.document.splitter.DocumentSplitters.recursive;
-
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
+import ai.docling.serve.api.convert.request.options.OutputFormat;
+import ai.docling.serve.api.convert.response.InBodyConvertDocumentResponse;
 import dev.langchain4j.data.document.Document;
-import dev.langchain4j.data.document.loader.FileSystemDocumentLoader;
+import dev.langchain4j.data.document.Metadata;
+import static dev.langchain4j.data.document.splitter.DocumentSplitters.recursive;
+import dev.langchain4j.data.segment.TextSegment;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 import dev.langchain4j.store.embedding.EmbeddingStore;
 import dev.langchain4j.store.embedding.EmbeddingStoreIngestor;
+import io.quarkiverse.docling.runtime.client.DoclingService;
 import io.quarkus.logging.Log;
 import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
+import jakarta.inject.Inject;
 
 /**
  * Service responsible for ingesting documents into the vector embedding store at application startup.
@@ -33,6 +40,9 @@ import jakarta.enterprise.event.Observes;
  */
 @ApplicationScoped
 public class DocumentIngestionService {
+
+    @Inject
+    DoclingService doclingService;
 
     /**
      * Ingests documents from the file system into the embedding store during application startup.
@@ -56,10 +66,13 @@ public class DocumentIngestionService {
      * @param documents the file system path containing documents to ingest, configured via
      *                  the {@code rag.location} property
      */
-    public void ingest(@Observes StartupEvent startupEvent, EmbeddingStore embeddingStore, 
+    public void ingest(@Observes StartupEvent startupEvent, EmbeddingStore<TextSegment> embeddingStore,
         EmbeddingModel embeddingModel, @ConfigProperty(name = "rag.location") Path documents) {
+        Log.info("Documents ingestion started...");
+
         embeddingStore.removeAll(); // cleanup the store to start fresh (just for demo purposes)
-        List<Document> list = FileSystemDocumentLoader.loadDocumentsRecursively(documents);
+
+        List<Document> list = loadDocuments(documents);
         EmbeddingStoreIngestor ingestor = EmbeddingStoreIngestor.builder()
                 .embeddingStore(embeddingStore)
                 .embeddingModel(embeddingModel)
@@ -67,5 +80,28 @@ public class DocumentIngestionService {
                 .build();
         ingestor.ingest(list);
         Log.info("Documents ingested successfully");
+    }
+
+    private List<Document> loadDocuments(Path directory) {
+        List<Document> list = new ArrayList<>();
+        try (var paths = Files.walk(directory)) {
+            paths.filter(Files::isRegularFile)
+                 .forEach(file -> {
+                     try {
+                         var response = doclingService.convertFile(file, OutputFormat.MARKDOWN);
+                         if (response instanceof InBodyConvertDocumentResponse inBody) {
+                            String markdown = inBody.getDocument().getMarkdownContent();
+                            list.add(Document.from(markdown, Metadata.from("file_name", file.getFileName().toString())));
+                         } else {
+                            Log.warnf("Unexpected response type for %s: %s", file, response.getResponseType());
+                         }
+                     } catch (IOException e) {
+                         Log.errorf("Failed to convert %s: %s", file, e.getMessage());
+                     }
+                 });
+        } catch (IOException e) {
+            Log.error("Failed to walk documents directory", e);
+        }
+        return list;
     }
 }
