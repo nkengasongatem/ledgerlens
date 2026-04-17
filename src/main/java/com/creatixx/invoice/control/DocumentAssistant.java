@@ -3,6 +3,8 @@ package com.creatixx.invoice.control;
 import dev.langchain4j.service.SystemMessage;
 import dev.langchain4j.service.UserMessage;
 import io.quarkiverse.langchain4j.RegisterAiService;
+import ai.docling.core.DoclingDocument;
+import com.creatixx.invoice.entity.InvoiceData;
 
 /**
  * AI-powered document assistant service interface using LangChain4j.
@@ -51,4 +53,16 @@ public interface DocumentAssistant {
         Always be accurate and concise in your responses.
         """)
     String answerQuestion(@UserMessage String question);
+
+    @SystemMessage("""
+        You are an invoice data extractor. Extract structured data from the provided 
+        invoice text. Return only the extracted fields, use null for missing values, 
+        and 0.0 for missing numeric values.
+        """)
+    @UserMessage("""
+        Extract all invoice information from the following document text:
+        
+        {{text}}
+        """)
+    InvoiceData extract(DoclingDocument text);
 }
